@@ -58,6 +58,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -96,6 +97,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       restaurants: {
         Row: {
@@ -134,6 +136,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       menu_items: {
         Row: {
@@ -172,6 +175,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       craving_pools: {
         Row: {
@@ -249,6 +253,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       pool_participants: {
         Row: {
@@ -272,6 +277,7 @@ export interface Database {
           role?: string;
           joined_at?: string;
         };
+        Relationships: [];
       };
       deal_tiers: {
         Row: {
@@ -313,6 +319,7 @@ export interface Database {
           sort_order?: number;
           created_at?: string;
         };
+        Relationships: [];
       };
     };
     Views: {
@@ -344,13 +351,27 @@ export interface Database {
           participant_count: number;
           is_target_met: boolean;
         };
+        Relationships: [];
       };
     };
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
   };
 }
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl =
+  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_URL) ||
+  (typeof globalThis !== 'undefined' && (globalThis as any).process?.env?.VITE_SUPABASE_URL) ||
+  undefined;
+
+const supabaseAnonKey =
+  (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_SUPABASE_ANON_KEY) ||
+  (typeof globalThis !== 'undefined' && (globalThis as any).process?.env?.VITE_SUPABASE_ANON_KEY) ||
+  undefined;
+
+export type Profile = Database['public']['Tables']['profiles']['Row'];
+export type CampusRecord = Database['public']['Tables']['campuses']['Row'];
 
 /**
  * Checks whether valid Supabase environment variables are provided
@@ -378,3 +399,11 @@ export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured()
       },
     })
   : null;
+
+/**
+ * Safe accessor function for Supabase client instance
+ */
+export function getSupabaseClient(): SupabaseClient<Database> | null {
+  return supabase;
+}
+

@@ -10,8 +10,13 @@ import {
   Compass,
   Check,
   CheckCircle,
+  LogIn,
+  LogOut,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { CampusOption } from '../types';
+import { useAuth } from '../hooks/useAuth';
 
 interface NavbarProps {
   currentView: 'feed' | 'live' | 'deal' | 'checkout' | 'success' | 'my-cravings' | 'orders';
@@ -20,6 +25,8 @@ interface NavbarProps {
   selectedZone: string;
   onOpenCampusModal: () => void;
   onOpenCreateCraving: () => void;
+  onOpenAuthModal?: () => void;
+  onOpenOnboardingModal?: () => void;
   joinedCount: number;
   ordersCount: number;
 }
@@ -31,10 +38,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedZone,
   onOpenCampusModal,
   onOpenCreateCraving,
+  onOpenAuthModal,
+  onOpenOnboardingModal,
   joinedCount,
   ordersCount,
 }) => {
+  const { user, profile, signOut, isConfigured } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+
 
   const notifications = [
     { id: 1, title: 'Burger Barn Pool 80% Full', desc: 'Just 2 more students needed to unlock 25% OFF!', time: '3m ago', unread: true },
@@ -193,16 +205,118 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* User Profile Avatar */}
-          <div className="flex items-center gap-2 pl-1 sm:pl-2 border-l border-stone-200">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-100 to-amber-200 text-brand-900 border border-brand-200 flex items-center justify-center font-display font-bold text-xs shadow-xs">
-              AS
-            </div>
-            <div className="hidden lg:block text-left">
-              <div className="text-xs font-bold text-charcoal-800 leading-tight">Aastha S.</div>
-              <div className="text-[10px] text-charcoal-500 font-medium">Hostel Block A</div>
-            </div>
+          {/* User Profile / Auth Section */}
+          <div className="relative pl-1 sm:pl-2 border-l border-stone-200">
+            {user ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowProfileMenu(!showProfileMenu)}
+                  className="flex items-center gap-2 p-1 rounded-xl hover:bg-stone-50 transition-colors text-left group"
+                >
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-amber-400 text-white border border-brand-300 flex items-center justify-center font-display font-extrabold text-xs shadow-xs group-hover:scale-105 transition-transform">
+                    {profile?.initials || (profile?.display_name || user.email || 'ST').substring(0, 2).toUpperCase()}
+                  </div>
+                  <div className="hidden lg:block text-left">
+                    <div className="text-xs font-bold text-charcoal-800 leading-tight">
+                      {profile?.display_name || user.email?.split('@')[0] || 'Student'}
+                    </div>
+                    <div className="text-[10px] text-charcoal-500 font-medium">
+                      {profile?.primary_zone || selectedZone}
+                    </div>
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 text-stone-400 group-hover:text-charcoal-700 transition-colors hidden sm:block" />
+                </button>
+
+                {showProfileMenu && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShowProfileMenu(false)} />
+                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-stone-200 p-3 z-50 animate-slide-up">
+                      <div className="px-3 py-2 border-b border-stone-100">
+                        <div className="text-xs font-bold text-charcoal-900 truncate">
+                          {profile?.display_name || 'Authenticated Student'}
+                        </div>
+                        <div className="text-[11px] text-charcoal-500 truncate">{user.email}</div>
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>Supabase Cloud Connected</span>
+                        </div>
+                      </div>
+
+                      <div className="py-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowProfileMenu(false);
+                            onOpenCampusModal();
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-charcoal-700 hover:bg-stone-50 rounded-lg transition-colors text-left"
+                        >
+                          <MapPin className="w-4 h-4 text-brand-500" />
+                          <span>Switch Campus Delivery</span>
+                        </button>
+
+                        {onOpenOnboardingModal && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowProfileMenu(false);
+                              onOpenOnboardingModal();
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-charcoal-700 hover:bg-stone-50 rounded-lg transition-colors text-left"
+                          >
+                            <Sparkles className="w-4 h-4 text-amber-500" />
+                            <span>Campus Onboarding</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="pt-1 border-t border-stone-100">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setShowProfileMenu(false);
+                            await signOut();
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors text-left"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenAuthModal}
+                  className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-brand-50 hover:bg-brand-100/80 border border-brand-200 text-brand-700 text-xs font-bold transition-all shadow-xs hover:scale-[1.02]"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Sign In</span>
+                </button>
+
+                {/* Demo student profile fallback pill */}
+                <div
+                  className="hidden xl:flex items-center gap-2 pl-2 border-l border-stone-200 cursor-pointer"
+                  onClick={() => setShowProfileMenu(!showProfileMenu)}
+                  title="Demo Student Profile"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-100 to-amber-200 text-brand-900 border border-brand-200 flex items-center justify-center font-display font-bold text-xs shadow-xs">
+                    AS
+                  </div>
+                  <div className="text-left">
+                    <div className="text-[11px] font-bold text-charcoal-700 leading-tight">Demo Guest</div>
+                    <div className="text-[9px] text-charcoal-400 font-medium">Local Prototype</div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
+
 
         </div>
       </div>

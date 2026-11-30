@@ -62,6 +62,10 @@ import { CampusSelectorModal } from './components/CampusSelectorModal';
 import { DealExpiredModal } from './components/DealExpiredModal';
 import { DemoControlPanel } from './components/DemoControlPanel';
 import { Toast, ToastMessage } from './components/Toast';
+import { AuthProvider } from './contexts/AuthContext';
+import { useAuth } from './hooks/useAuth';
+import { AuthModal } from './components/auth/AuthModal';
+import { CampusOnboardingModal } from './components/auth/CampusOnboardingModal';
 
 export function App() {
   // Navigation & View state
@@ -95,6 +99,18 @@ export function App() {
   const [selectedCategory, setSelectedCategory] = useState<FoodCategory>('All');
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>('all');
 
+  // Auth Context state
+  const { user, profile, needsCampusOnboarding, isConfigured } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
+
+  // Automatically prompt onboarding when authenticated student hasn't selected their campus
+  useEffect(() => {
+    if (needsCampusOnboarding) {
+      setOnboardingModalOpen(true);
+    }
+  }, [needsCampusOnboarding]);
+
   // Modal states
   const [campusModalOpen, setCampusModalOpen] = useState(false);
   const [createCravingOpen, setCreateCravingOpen] = useState(false);
@@ -109,6 +125,17 @@ export function App() {
   const showToast = (message: string, title?: string, type: 'success' | 'info' | 'warning' = 'success') => {
     setToast({ id: Date.now().toString(), message, title, type });
   };
+
+  const handleOnboardingCompleted = (campusId: string, zone: string) => {
+    setOnboardingModalOpen(false);
+    showToast(`Campus set! Exploring active deals for ${zone}.`, 'Onboarding Complete 🎉');
+    const matched = CAMPUSES.find((c) => c.id === campusId);
+    if (matched) {
+      setSelectedCampus(matched);
+      setSelectedZone(zone);
+    }
+  };
+
 
   // Sync cravings to localStorage whenever changed
   useEffect(() => {
@@ -484,6 +511,8 @@ export function App() {
         selectedZone={selectedZone}
         onOpenCampusModal={() => setCampusModalOpen(true)}
         onOpenCreateCraving={() => setCreateCravingOpen(true)}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenOnboardingModal={() => setOnboardingModalOpen(true)}
         joinedCount={joinedCount}
         ordersCount={placedOrders.length}
       />
@@ -852,6 +881,19 @@ export function App() {
         onLeaveCraving={() => handleLeaveCraving(currentCraving.id)}
       />
 
+      {/* Auth Modal */}
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={() => showToast('Signed in successfully!', 'Welcome Back')}
+      />
+
+      {/* Campus Onboarding Modal */}
+      <CampusOnboardingModal
+        isOpen={onboardingModalOpen}
+        onCompleted={handleOnboardingCompleted}
+      />
+
       {/* Toast Notification */}
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
@@ -860,6 +902,8 @@ export function App() {
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </React.StrictMode>
 );
