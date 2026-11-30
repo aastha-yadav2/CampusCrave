@@ -19,6 +19,7 @@ interface DemoControlPanelProps {
   onForceUnlock: () => void;
   onForceExpire: () => void;
   onReset: () => void;
+  onResetAll?: () => void;
   isDemoMode: boolean;
   onToggleDemoMode: () => void;
 }
@@ -30,6 +31,7 @@ export const DemoControlPanel: React.FC<DemoControlPanelProps> = ({
   onForceUnlock,
   onForceExpire,
   onReset,
+  onResetAll,
   isDemoMode,
   onToggleDemoMode,
 }) => {
@@ -159,6 +161,18 @@ export const DemoControlPanel: React.FC<DemoControlPanelProps> = ({
                 <span>Reset Craving</span>
               </button>
             </div>
+
+            {onResetAll && (
+              <div className="pt-1 border-t border-charcoal-800">
+                <button
+                  onClick={onResetAll}
+                  className="w-full py-1.5 px-3 rounded-xl bg-charcoal-950/60 hover:bg-charcoal-800 text-stone-400 hover:text-stone-200 font-bold text-[11px] border border-charcoal-800 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3 text-stone-400" />
+                  <span>Reset All Demo Data to Seed</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

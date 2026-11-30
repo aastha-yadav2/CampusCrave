@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Utensils, Clock, MapPin, IndianRupee, Users, ArrowRight } from 'lucide-react';
 import { CampusOption, FoodCategory, CravingInput } from '../types';
 
@@ -54,6 +54,14 @@ export const CreateCravingModal: React.FC<CreateCravingModalProps> = ({
   const [target, setTarget] = useState(8);
   const [error, setError] = useState('');
 
+  // Synchronize zone with selectedZone when opened or changed
+  useEffect(() => {
+    if (isOpen) {
+      setZone(selectedZone || selectedCampus.zones[0]);
+      setError('');
+    }
+  }, [isOpen, selectedZone, selectedCampus]);
+
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -67,16 +75,19 @@ export const CreateCravingModal: React.FC<CreateCravingModalProps> = ({
       return;
     }
 
+    const sanitizedBudget = typeof budget === 'number' && !isNaN(budget) && budget > 0 ? budget : 180;
+    const sanitizedTarget = typeof target === 'number' && !isNaN(target) && target >= 2 ? target : 8;
+
     setError('');
     onSubmit({
       restaurant: restaurant.trim(),
       food: food.trim(),
       category,
       campus: selectedCampus.name,
-      zone,
+      zone: zone || selectedCampus.zones[0],
       timeWindow,
-      budget,
-      target,
+      budget: sanitizedBudget,
+      target: sanitizedTarget,
     });
   };
 

@@ -1,4 +1,4 @@
-import { Craving, CravingInput, MatchScoreBreakdown } from '../types';
+import type { Craving, CravingInput, MatchScoreBreakdown } from '../types/index.ts';
 
 /**
  * Normalizes restaurant string for fuzzy & alias matching
@@ -50,13 +50,9 @@ export function calculateCompatibilityScore(
   input: CravingInput,
   pool: Craving
 ): MatchScoreBreakdown | null {
-  // Reject if pool is full or completed or expired
-  if (pool.count >= pool.target && pool.status !== 'ACTIVE') {
-    // Note: If deal is unlocked but still accepting demo orders, we might allow joining,
-    // but pools at cap are locked.
-    if (pool.count >= pool.target) {
-      return null;
-    }
+  // Reject if pool is not ACTIVE or already reached target
+  if (pool.status !== 'ACTIVE' || pool.count >= pool.target) {
+    return null;
   }
 
   // Reject if different campus entirely

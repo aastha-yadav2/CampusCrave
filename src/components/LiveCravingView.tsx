@@ -25,6 +25,7 @@ interface LiveCravingViewProps {
   craving: Craving;
   now: number;
   onBack: () => void;
+  onJoin?: (id: number) => void;
   onSimulateJoin: (id: number) => void;
   onLeave: (id: number) => void;
   onClaimDeal: (id: number) => void;
@@ -35,6 +36,7 @@ export const LiveCravingView: React.FC<LiveCravingViewProps> = ({
   craving,
   now,
   onBack,
+  onJoin,
   onSimulateJoin,
   onLeave,
   onClaimDeal,
@@ -305,6 +307,23 @@ export const LiveCravingView: React.FC<LiveCravingViewProps> = ({
                   <Zap className="w-4 h-4 fill-white" />
                   <span>Choose Meal & Claim Deal</span>
                 </button>
+              ) : !craving.joined ? (
+                <>
+                  <button
+                    onClick={() => onJoin?.(craving.id)}
+                    className="w-full flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all hover:scale-[1.01]"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Join this Craving Pool</span>
+                  </button>
+                  <button
+                    onClick={() => onSimulateJoin(craving.id)}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-charcoal-700 font-bold text-xs transition-colors"
+                    title="Simulate another campus student joining"
+                  >
+                    <span>Simulate +1</span>
+                  </button>
+                </>
               ) : (
                 <button
                   onClick={() => onSimulateJoin(craving.id)}

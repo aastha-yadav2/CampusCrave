@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, MapPin, Check, Building2 } from 'lucide-react';
 import { CAMPUSES } from '../data/campuses';
 import { CampusOption } from '../types';
@@ -20,6 +20,14 @@ export const CampusSelectorModal: React.FC<CampusSelectorModalProps> = ({
 }) => {
   const [activeCampus, setActiveCampus] = useState<CampusOption>(selectedCampus);
   const [activeZone, setActiveZone] = useState<string>(selectedZone);
+
+  // Synchronize state when opened
+  useEffect(() => {
+    if (isOpen) {
+      setActiveCampus(selectedCampus);
+      setActiveZone(selectedZone);
+    }
+  }, [isOpen, selectedCampus, selectedZone]);
 
   if (!isOpen) return null;
 

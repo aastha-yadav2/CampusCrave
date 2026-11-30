@@ -46,9 +46,12 @@ export function loadStoredCravings(): Craving[] {
       }
 
       // Repair count parity: participant count must match array length
+      // and ensure arrays are safely initialized
       const repaired: Craving = {
         ...item,
         count: item.participants.length,
+        tiers: Array.isArray(item.tiers) ? item.tiers : [],
+        menu: Array.isArray(item.menu) ? item.menu : [],
       };
 
       // Re-evaluate expiry for active items if timestamp has passed

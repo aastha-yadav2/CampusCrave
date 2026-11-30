@@ -166,10 +166,11 @@ export function generateDefaultTiers(target: number, restaurantName: string): De
   const tier1Req = Math.max(2, Math.round(safeTarget * 0.5));
   const tier2Req = Math.max(tier1Req + 1, Math.round(safeTarget * 0.8));
   const tier3Req = safeTarget;
+  const slug = (restaurantName || 'joint').toLowerCase().replace(/[^a-z0-9]/g, '') || 'tier';
 
   return [
     {
-      id: 'tier-1',
+      id: `${slug}-t1`,
       tierNumber: 1,
       participantsRequired: tier1Req,
       rewardType: 'discount',
@@ -179,7 +180,7 @@ export function generateDefaultTiers(target: number, restaurantName: string): De
       description: `Unlocks 15% discount for everyone at ${restaurantName}`,
     },
     {
-      id: 'tier-2',
+      id: `${slug}-t2`,
       tierNumber: 2,
       participantsRequired: tier2Req,
       rewardType: 'discount',
@@ -189,7 +190,7 @@ export function generateDefaultTiers(target: number, restaurantName: string): De
       description: `Unlocks 20% discount and complimentary house dips`,
     },
     {
-      id: 'tier-3',
+      id: `${slug}-t3`,
       tierNumber: 3,
       participantsRequired: tier3Req,
       rewardType: 'free_item',

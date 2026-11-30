@@ -322,16 +322,35 @@ export function App() {
   };
 
   const handleDemoResetCraving = () => {
-    const initial = INITIAL_CRAVINGS.find((c) => c.id === currentCraving.id) || INITIAL_CRAVINGS[0];
-    const resetOne: Craving = {
-      ...initial,
-      createdAt: Date.now() - 5 * 60 * 1000,
-      expiresAt: Date.now() + 10 * 60 * 1000,
-      status: 'ACTIVE',
-    };
+    const initial = INITIAL_CRAVINGS.find((c) => c.id === currentCraving.id);
+    const resetOne: Craving = initial
+      ? {
+          ...initial,
+          createdAt: Date.now() - 5 * 60 * 1000,
+          expiresAt: Date.now() + 10 * 60 * 1000,
+          status: 'ACTIVE',
+        }
+      : {
+          ...currentCraving,
+          count: currentCraving.participants.length > 0 ? 1 : 0,
+          participants: currentCraving.participants.slice(0, 1),
+          status: 'ACTIVE',
+          createdAt: Date.now(),
+          expiresAt: Date.now() + 20 * 60 * 1000,
+        };
     setCravings((prev) => prev.map((c) => (c.id === currentCraving.id ? resetOne : c)));
     setExpiredModalOpen(false);
     showToast(`Reset ${currentCraving.restaurant} back to demo state.`, 'Craving Reset');
+  };
+
+  const handleDemoResetAll = () => {
+    const reset = clearAndResetStorage();
+    setCravings(reset);
+    setPlacedOrders([]);
+    setActiveOrder(null);
+    setActiveCravingId(reset[0]?.id || 1);
+    setExpiredModalOpen(false);
+    showToast('Reset all campus cravings and orders back to clean seed data.', 'Demo Reset');
   };
 
   // ===================== CREATION & MATCHING =====================
@@ -539,7 +558,7 @@ export function App() {
                       setActiveCravingId(id);
                       if (craving.status === 'EXPIRED') {
                         setExpiredModalOpen(true);
-                      } else if (craving.status === 'UNLOCKED' && craving.joined) {
+                      } else if (craving.status === 'UNLOCKED') {
                         setCurrentView('deal');
                       } else {
                         setCurrentView('live');
@@ -630,6 +649,7 @@ export function App() {
             craving={currentCraving}
             now={now}
             onBack={() => setCurrentView('feed')}
+            onJoin={(id) => handleJoinCraving(id)}
             onSimulateJoin={(id) => handleDemoSimulateCount(1)}
             onLeave={(id) => handleLeaveCraving(id)}
             onClaimDeal={(id) => {
@@ -657,7 +677,13 @@ export function App() {
             itemTotal={checkoutData.itemTotal}
             discount={checkoutData.discount}
             isRegularPriceFallback={checkoutData.isRegularPriceFallback}
-            onBack={() => setCurrentView('deal')}
+            onBack={() => {
+              if (checkoutData.isRegularPriceFallback) {
+                setCurrentView('live');
+              } else {
+                setCurrentView('deal');
+              }
+            }}
             onOrderPlaced={handleOrderConfirmed}
           />
         )}
@@ -773,6 +799,7 @@ export function App() {
         onForceUnlock={handleDemoForceUnlock}
         onForceExpire={handleDemoForceExpire}
         onReset={handleDemoResetCraving}
+        onResetAll={handleDemoResetAll}
         isDemoMode={isDemoMode}
         onToggleDemoMode={() => setIsDemoMode(!isDemoMode)}
       />

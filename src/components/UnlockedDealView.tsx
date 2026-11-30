@@ -115,21 +115,18 @@ export const UnlockedDealView: React.FC<UnlockedDealViewProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`p-4 flex items-center justify-between gap-4 transition-colors ${
-                    qty > 0 ? 'bg-cream-50/60' : 'hover:bg-stone-50/50'
-                  }`}
+                  className={`p-4 flex items-center justify-between gap-4 transition-colors ${qty > 0 ? 'bg-cream-50/60' : 'hover:bg-stone-50/50'
+                    }`}
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`w-3.5 h-3.5 rounded-xs border flex items-center justify-center p-[2px] ${
-                          item.isVeg ? 'border-emerald-600' : 'border-rose-600'
-                        }`}
+                        className={`w-3.5 h-3.5 rounded-xs border flex items-center justify-center p-[2px] ${item.isVeg ? 'border-emerald-600' : 'border-rose-600'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            item.isVeg ? 'bg-emerald-600' : 'bg-rose-600'
-                          }`}
+                          className={`w-1.5 h-1.5 rounded-full ${item.isVeg ? 'bg-emerald-600' : 'bg-rose-600'
+                            }`}
                         />
                       </span>
                       <h4 className="font-bold text-xs sm:text-sm text-charcoal-900 truncate">
@@ -227,11 +224,10 @@ export const UnlockedDealView: React.FC<UnlockedDealViewProps> = ({
         <button
           disabled={itemTotal === 0}
           onClick={() => onProceedToCheckout(selectedItems, itemTotal, discount)}
-          className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm shadow-lg transition-all ${
-            itemTotal > 0
+          className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm shadow-lg transition-all ${itemTotal > 0
               ? 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/25 hover:scale-[1.01]'
               : 'bg-stone-200 text-stone-400 cursor-not-allowed'
-          }`}
+            }`}
         >
           <span>Continue to Individual Checkout</span>
           <ArrowRight className="w-4 h-4" />

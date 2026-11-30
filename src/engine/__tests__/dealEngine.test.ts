@@ -38,6 +38,7 @@ import {
   saveStoredOrders,
   clearAndResetStorage,
 } from '../storage.ts';
+import { findCompatibleCravings } from '../../utils/cravingMatcher.ts';
 
 // Mock localStorage for Node.js test environment
 const memoryStore = new Map<string, string>();
@@ -631,6 +632,24 @@ describe('Campus Crave — Engine Audit & Phase 3.2 Hardening Suite', () => {
       assert.equal(loaded[0].status, 'EXPIRED', 'Must be evaluated to EXPIRED on load');
     });
 
+    test('Storage gracefully handles missing tiers and menu arrays without crashing', () => {
+      const corruptedItem = {
+        id: 996,
+        restaurant: 'No Tiers Diner',
+        status: 'ACTIVE',
+        target: 5,
+        participants: [{ id: 'p1', name: 'U1', initial: '1', avatarBg: 'bg-stone-100' }],
+        expiresAt: Date.now() + 600000,
+        // tiers and menu deliberately omitted
+      };
+      mockLocalStorage.setItem('campus_crave_live_cravings_v3', JSON.stringify([corruptedItem]));
+
+      const loaded = loadStoredCravings();
+      assert.equal(loaded.length, 1);
+      assert.ok(Array.isArray(loaded[0].tiers), 'Must initialize empty tiers array');
+      assert.ok(Array.isArray(loaded[0].menu), 'Must initialize empty menu array');
+    });
+
     test('clearAndResetStorage cleans keys and restores INITIAL_CRAVINGS', () => {
       saveStoredCravings([createMockCraving({ id: 995 })]);
       saveStoredOrders([
@@ -657,6 +676,70 @@ describe('Campus Crave — Engine Audit & Phase 3.2 Hardening Suite', () => {
       assert.ok(Array.isArray(reset));
       assert.equal(mockLocalStorage.getItem('campus_crave_live_cravings_v3'), null);
       assert.equal(mockLocalStorage.getItem('campus_crave_placed_orders_v3'), null);
+    });
+  });
+
+  // ==========================================
+  // SECTION 6: SMART CRAVING MATCHING & EXCLUSIONS
+  // ==========================================
+  describe('6. Smart Craving Matching & Exclusions', () => {
+    test('Matching rejects EXPIRED, CANCELLED, and capped pools', () => {
+      const input = {
+        restaurant: 'Burger Barn',
+        food: 'Cheeseburgers',
+        category: 'Burgers' as const,
+        campus: 'SRHU Campus, Dehradun',
+        zone: 'Hostel Block A',
+        timeWindow: 'Tonight · 9:00 PM',
+        budget: 180,
+        target: 8,
+      };
+
+      const pools = [
+        createMockCraving({ id: 1, status: 'EXPIRED', count: 3, target: 8 }),
+        createMockCraving({ id: 2, status: 'CANCELLED', count: 2, target: 8 }),
+        createMockCraving({ id: 3, status: 'UNLOCKED', count: 8, target: 8 }),
+      ];
+
+      const matches = findCompatibleCravings(input, pools);
+      assert.equal(matches.length, 0, 'Must never match expired, cancelled, or full pools');
+    });
+
+    test('Matching accurately matches active compatible pools with high score', () => {
+      const input = {
+        restaurant: 'Burger Barn',
+        food: 'Double smash burgers',
+        category: 'Burgers' as const,
+        campus: 'SRHU Campus, Dehradun',
+        zone: 'Hostel Block A',
+        timeWindow: 'Tonight · 9:00 PM',
+        budget: 180,
+        target: 8,
+      };
+
+      const activePool = createMockCraving({
+        id: 10,
+        status: 'ACTIVE',
+        count: 4,
+        target: 8,
+        restaurant: 'Burger Barn',
+        zone: 'Hostel Block A',
+        timeWindow: 'Tonight · 9:00 PM',
+      });
+
+      const matches = findCompatibleCravings(input, [activePool]);
+      assert.equal(matches.length, 1);
+      assert.ok(matches[0].score >= 80, 'Score should be high compatibility');
+      assert.equal(matches[0].tier, 'STRONG');
+    });
+
+    test('generateDefaultTiers creates unique tier IDs per restaurant', () => {
+      const tiersA = generateDefaultTiers(8, 'Burger Barn');
+      const tiersB = generateDefaultTiers(8, 'Momo Junction');
+
+      assert.equal(tiersA[0].id.includes('burgerbarn'), true);
+      assert.equal(tiersB[0].id.includes('momojunction'), true);
+      assert.notEqual(tiersA[0].id, tiersB[0].id);
     });
   });
 });

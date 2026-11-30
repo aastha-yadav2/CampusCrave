@@ -160,33 +160,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-xl border border-stone-200 p-4 z-50 animate-slide-up">
-                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-brand-500" />
-                    <span className="font-display font-bold text-sm text-charcoal-900">Campus Crave Activity</span>
-                  </div>
-                  <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                    Live Demo
-                  </span>
-                </div>
-                <div className="divide-y divide-stone-100 max-h-64 overflow-y-auto mt-2">
-                  {notifications.map((n) => (
-                    <div key={n.id} className="py-2.5 px-1 hover:bg-stone-50 rounded-lg transition-colors">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-bold text-charcoal-800">{n.title}</span>
-                        <span className="text-[10px] text-stone-400 whitespace-nowrap">{n.time}</span>
-                      </div>
-                      <p className="text-[11px] text-charcoal-500 mt-0.5 leading-snug">{n.desc}</p>
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)} />
+                <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-white rounded-2xl shadow-xl border border-stone-200 p-4 z-50 animate-slide-up">
+                  <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-brand-500" />
+                      <span className="font-display font-bold text-sm text-charcoal-900">Campus Crave Activity</span>
                     </div>
-                  ))}
+                    <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      Live Demo
+                    </span>
+                  </div>
+                  <div className="divide-y divide-stone-100 max-h-64 overflow-y-auto mt-2">
+                    {notifications.map((n) => (
+                      <div key={n.id} className="py-2.5 px-1 hover:bg-stone-50 rounded-lg transition-colors">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-bold text-charcoal-800">{n.title}</span>
+                          <span className="text-[10px] text-stone-400 whitespace-nowrap">{n.time}</span>
+                        </div>
+                        <p className="text-[11px] text-charcoal-500 mt-0.5 leading-snug">{n.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 pt-2 border-t border-stone-100 text-center">
+                    <span className="text-[11px] text-brand-600 font-semibold cursor-pointer hover:underline" onClick={() => setShowNotifications(false)}>
+                      Mark all caught up
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-3 pt-2 border-t border-stone-100 text-center">
-                  <span className="text-[11px] text-brand-600 font-semibold cursor-pointer hover:underline" onClick={() => setShowNotifications(false)}>
-                    Mark all caught up
-                  </span>
-                </div>
-              </div>
+              </>
             )}
           </div>
 
