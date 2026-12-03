@@ -66,6 +66,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { AuthModal } from './components/auth/AuthModal';
 import { CampusOnboardingModal } from './components/auth/CampusOnboardingModal';
+import { canPerformIdentityAction } from './lib/authService';
 
 export function App() {
   // Navigation & View state
@@ -100,7 +101,7 @@ export function App() {
   const [selectedFilter, setSelectedFilter] = useState<FilterPreset>('all');
 
   // Auth Context state
-  const { user, profile, needsCampusOnboarding, isConfigured } = useAuth();
+  const { user, profile, profileMissing, profileError, refreshProfile, needsCampusOnboarding, isConfigured } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [onboardingModalOpen, setOnboardingModalOpen] = useState(false);
 
@@ -126,12 +127,26 @@ export function App() {
     setToast({ id: Date.now().toString(), message, title, type });
   };
 
-  const handleOnboardingCompleted = (campusId: string, zone: string) => {
+  const openCreateCravingModal = () => {
+    const gate = canPerformIdentityAction({ isConfigured, isAuthenticated: !!user });
+    if (!gate.allowed) {
+      showToast('Please sign in to start a campus craving pool.', 'Sign In Required', 'info');
+      setAuthModalOpen(true);
+      return;
+    }
+    setCreateCravingOpen(true);
+  };
+
+  const handleOnboardingCompleted = (campusId: string, zone: string, campusName?: string) => {
     setOnboardingModalOpen(false);
     showToast(`Campus set! Exploring active deals for ${zone}.`, 'Onboarding Complete 🎉');
-    const matched = CAMPUSES.find((c) => c.id === campusId);
+    const matched = CAMPUSES.find(
+      (c) => c.id === campusId || (campusName && c.name.toLowerCase() === campusName.toLowerCase())
+    );
     if (matched) {
       setSelectedCampus(matched);
+      setSelectedZone(zone);
+    } else if (zone) {
       setSelectedZone(zone);
     }
   };
@@ -241,6 +256,13 @@ export function App() {
   // ===================== USER & ENGINE ACTIONS =====================
 
   const handleJoinCraving = (id: number) => {
+    const gate = canPerformIdentityAction({ isConfigured, isAuthenticated: !!user });
+    if (!gate.allowed) {
+      showToast('Please sign in to join this campus craving pool.', 'Sign In Required', 'info');
+      setAuthModalOpen(true);
+      return;
+    }
+
     const targetCraving = cravings.find((c) => c.id === id);
     if (!targetCraving) return;
 
@@ -510,7 +532,7 @@ export function App() {
         selectedCampus={selectedCampus}
         selectedZone={selectedZone}
         onOpenCampusModal={() => setCampusModalOpen(true)}
-        onOpenCreateCraving={() => setCreateCravingOpen(true)}
+        onOpenCreateCraving={openCreateCravingModal}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenOnboardingModal={() => setOnboardingModalOpen(true)}
         joinedCount={joinedCount}
@@ -519,6 +541,23 @@ export function App() {
 
       {/* Main Page Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        {isConfigured && user && profileMissing && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-amber-900">
+              <Info className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>
+                {profileError || 'Your student profile is still being set up. Retry loading your profile.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => refreshProfile()}
+              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex-shrink-0 transition-colors"
+            >
+              Retry Profile
+            </button>
+          </div>
+        )}
         {/* VIEW: FEED */}
         {currentView === 'feed' && (
           <div className="animate-fade-in">
@@ -529,7 +568,7 @@ export function App() {
               onExploreClick={() => {
                 document.getElementById('cravings-feed')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              onStartCravingClick={() => setCreateCravingOpen(true)}
+              onStartCravingClick={openCreateCravingModal}
             />
 
             {/* Section Header */}
@@ -549,7 +588,7 @@ export function App() {
                 </div>
 
                 <button
-                  onClick={() => setCreateCravingOpen(true)}
+                  onClick={openCreateCravingModal}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-50 text-brand-600 hover:text-brand-700 font-bold text-xs border border-brand-200 shadow-xs transition-all hover:border-brand-400 self-start sm:self-end"
                 >
                   <Plus className="w-4 h-4" />
@@ -622,7 +661,7 @@ export function App() {
                     Reset Filters
                   </button>
                   <button
-                    onClick={() => setCreateCravingOpen(true)}
+                    onClick={openCreateCravingModal}
                     className="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-xs transition-colors"
                   >
                     Start this Craving Yourself
@@ -798,7 +837,7 @@ export function App() {
         </button>
 
         <button
-          onClick={() => setCreateCravingOpen(true)}
+          onClick={openCreateCravingModal}
           className="flex flex-col items-center gap-1 py-1 px-3 text-[10px] font-bold text-brand-600"
         >
           <div className="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center shadow-md shadow-brand-500/30 -mt-3">
@@ -891,6 +930,7 @@ export function App() {
       {/* Campus Onboarding Modal */}
       <CampusOnboardingModal
         isOpen={onboardingModalOpen}
+        onClose={() => setOnboardingModalOpen(false)}
         onCompleted={handleOnboardingCompleted}
       />
 

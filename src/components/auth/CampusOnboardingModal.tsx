@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { MapPin, Building2, Check, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { MapPin, Building2, Check, ArrowRight, Sparkles, AlertCircle, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
+import { fetchActiveCampuses } from '../../lib/authService';
 import { CAMPUSES } from '../../data/campuses';
 
 interface CampusItem {
@@ -13,14 +14,16 @@ interface CampusItem {
 
 interface CampusOnboardingModalProps {
   isOpen: boolean;
-  onCompleted?: (campusId: string, zone: string) => void;
+  onClose?: () => void;
+  onCompleted?: (campusId: string, zone: string, campusName?: string) => void;
 }
 
 export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
   isOpen,
+  onClose,
   onCompleted,
 }) => {
-  const { user, profile, updateCampus } = useAuth();
+  const { user, profile, updateCampus, isConfigured } = useAuth();
   const [campuses, setCampuses] = useState<CampusItem[]>([]);
   const [selectedCampusId, setSelectedCampusId] = useState<string>('');
   const [selectedZone, setSelectedZone] = useState<string>('');
@@ -28,68 +31,72 @@ export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
   const [saving, setSaving] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const loadCampuses = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage(null);
 
-    let isMounted = true;
-    async function loadCampuses() {
-      setLoading(true);
-      setErrorMessage(null);
+    if (isConfigured && supabase) {
+      const { campuses: dbCampuses, error } = await fetchActiveCampuses(supabase);
 
-      // Attempt to load active campuses from Supabase database
-      if (supabase && isSupabaseConfigured()) {
-        try {
-          const { data, error } = await supabase
-            .from('campuses')
-            .select('id, name, city, zones, is_active')
-            .eq('is_active', true)
-            .order('name', { ascending: true });
-
-          if (!error && data && data.length > 0 && isMounted) {
-            setCampuses(
-              data.map((c) => ({
-                id: c.id,
-                name: c.name,
-                city: c.city,
-                zones: Array.isArray(c.zones) && c.zones.length > 0 ? c.zones : ['Main Campus Quad'],
-              }))
-            );
-            setSelectedCampusId(data[0].id);
-            setSelectedZone(data[0].zones?.[0] || 'Main Campus Quad');
-            setLoading(false);
-            return;
-          }
-        } catch (err) {
-          console.warn('Could not query active campuses from Supabase, falling back to local dataset:', err);
-        }
-      }
-
-      // Graceful fallback to local mock campuses
-      if (isMounted) {
-        setCampuses(
-          CAMPUSES.map((c) => ({
-            id: c.id,
-            name: c.name,
-            city: c.city,
-            zones: c.zones,
-          }))
-        );
-        setSelectedCampusId(CAMPUSES[0].id);
-        setSelectedZone(CAMPUSES[0].zones[0]);
+      if (error) {
+        setCampuses([]);
+        setErrorMessage(`Could not load active campuses: ${error}`);
         setLoading(false);
+        return;
       }
+
+      if (dbCampuses.length === 0) {
+        setCampuses([]);
+        setErrorMessage('No active campuses are currently available. Please try again later.');
+        setLoading(false);
+        return;
+      }
+
+      const mapped = dbCampuses.map((c) => ({
+        id: c.id,
+        name: c.name,
+        city: c.city,
+        zones: Array.isArray(c.zones) && c.zones.length > 0 ? c.zones : ['Main Campus Quad'],
+      }));
+
+      setCampuses(mapped);
+
+      const existingMatch = profile?.campus_id
+        ? mapped.find((c) => c.id === profile.campus_id)
+        : undefined;
+      const initialCampus = existingMatch ?? mapped[0];
+      setSelectedCampusId(initialCampus.id);
+      setSelectedZone(
+        (existingMatch && profile?.primary_zone && initialCampus.zones.includes(profile.primary_zone)
+          ? profile.primary_zone
+          : initialCampus.zones[0]) || 'Main Campus Quad'
+      );
+      setLoading(false);
+      return;
     }
 
-    loadCampuses();
+    // Demo Mode fallback when Supabase is not configured
+    const demoCampuses = CAMPUSES.map((c) => ({
+      id: c.id,
+      name: c.name,
+      city: c.city,
+      zones: c.zones,
+    }));
+    setCampuses(demoCampuses);
+    setSelectedCampusId(demoCampuses[0].id);
+    setSelectedZone(demoCampuses[0].zones[0]);
+    setLoading(false);
+  }, [isConfigured, profile?.campus_id, profile?.primary_zone]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [isOpen]);
+  useEffect(() => {
+    if (!isOpen) return;
+    loadCampuses();
+  }, [isOpen, loadCampuses]);
 
   if (!isOpen) return null;
 
   const currentCampus = campuses.find((c) => c.id === selectedCampusId) || campuses[0];
+  const canDismiss = Boolean(profile?.campus_id && onClose);
 
   const handleSelectCampus = (campus: CampusItem) => {
     setSelectedCampusId(campus.id);
@@ -110,10 +117,10 @@ export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
       if (!res.success) {
         setErrorMessage(res.error || 'Failed to save campus association.');
       } else {
-        onCompleted?.(selectedCampusId, selectedZone);
+        onCompleted?.(selectedCampusId, selectedZone, currentCampus?.name);
       }
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to complete campus onboarding.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to complete campus onboarding.');
     } finally {
       setSaving(false);
     }
@@ -129,11 +136,23 @@ export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
       >
         {/* Header */}
         <div className="p-6 bg-gradient-to-b from-cream-100 to-white border-b border-stone-100">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-100 text-brand-700 border border-brand-200">
-              Welcome Onboarding
-            </span>
-            <span className="text-xs text-charcoal-400">Step 1 of 1</span>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-100 text-brand-700 border border-brand-200">
+                Welcome Onboarding
+              </span>
+              <span className="text-xs text-charcoal-400">Step 1 of 1</span>
+            </div>
+            {canDismiss && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full text-stone-400 hover:text-charcoal-800 hover:bg-stone-100 flex items-center justify-center transition-colors"
+                aria-label="Close onboarding modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           <h2 className="font-display font-extrabold text-xl text-charcoal-900">
@@ -147,9 +166,21 @@ export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
         {/* Content */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
-              <span className="leading-snug">{errorMessage}</span>
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                <span className="leading-snug">{errorMessage}</span>
+              </div>
+              {campuses.length === 0 && !loading && (
+                <button
+                  type="button"
+                  onClick={loadCampuses}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px] flex-shrink-0"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Retry</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -157,6 +188,10 @@ export const CampusOnboardingModal: React.FC<CampusOnboardingModalProps> = ({
             <div className="py-12 text-center space-y-2">
               <div className="w-8 h-8 mx-auto border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
               <p className="text-xs text-charcoal-500">Loading active campuses...</p>
+            </div>
+          ) : campuses.length === 0 ? (
+            <div className="py-8 text-center text-xs text-charcoal-500">
+              Unable to display campuses right now. Please retry above.
             </div>
           ) : (
             <>

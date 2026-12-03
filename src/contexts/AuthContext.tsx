@@ -1,11 +1,22 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useEffect, useState, useCallback, useRef } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, Profile } from '../lib/supabase';
+import {
+  fetchUserProfile,
+  restoreSessionWithSupabase,
+  shouldTriggerCampusOnboarding,
+  signInWithSupabase,
+  signOutWithSupabase,
+  signUpWithSupabase,
+  updateUserCampus,
+} from '../lib/authService';
 
 export interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  profileMissing: boolean;
+  profileError: string | null;
   loading: boolean;
   isConfigured: boolean;
   needsCampusOnboarding: boolean;
@@ -22,68 +33,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileMissing, setProfileMissing] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const isConfigured = isSupabaseConfigured();
 
-  // Guard against race conditions from concurrent profile requests
+  // Guard against race conditions and duplicate concurrent profile requests
   const profileFetchIdRef = useRef<number>(0);
+  const inFlightUserIdRef = useRef<string | null>(null);
 
-  const fetchProfile = useCallback(async (userId: string): Promise<Profile | null> => {
+  const loadProfile = useCallback(async (userId: string, force = false): Promise<Profile | null> => {
     if (!supabase) return null;
-    const currentFetchId = ++profileFetchIdRef.current;
-
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (currentFetchId !== profileFetchIdRef.current) {
-        // Discard result if newer request has been triggered
-        return null;
-      }
-
-      if (error) {
-        console.warn('Could not fetch profile:', error.message);
-        return null;
-      }
-
-      if (!data) {
-        // In case trigger is still running in background right after signup, do one short retry
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        if (currentFetchId !== profileFetchIdRef.current) return null;
-
-        const retry = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle();
-
-        if (retry.data && currentFetchId === profileFetchIdRef.current) {
-          setProfile(retry.data);
-          return retry.data;
-        }
-        return null;
-      }
-
-      setProfile(data);
-      return data;
-    } catch (err) {
-      console.error('Error fetching profile:', err);
+    if (!force && inFlightUserIdRef.current === userId) {
       return null;
     }
+
+    inFlightUserIdRef.current = userId;
+    const currentFetchId = ++profileFetchIdRef.current;
+
+    const result = await fetchUserProfile(supabase, userId);
+
+    if (currentFetchId !== profileFetchIdRef.current) {
+      return null;
+    }
+
+    inFlightUserIdRef.current = null;
+    setProfile(result.profile);
+    setProfileMissing(result.missing);
+    setProfileError(result.error ?? null);
+
+    return result.profile;
   }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!user) {
       setProfile(null);
+      setProfileMissing(false);
+      setProfileError(null);
       return;
     }
-    await fetchProfile(user.id);
-  }, [user, fetchProfile]);
+    await loadProfile(user.id, true);
+  }, [user, loadProfile]);
 
-  // Initialize and listen to Auth state changes
+  // Initialize session and subscribe once to Supabase auth state changes
   useEffect(() => {
     if (!supabase || !isConfigured) {
       setLoading(false);
@@ -91,184 +83,140 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let isMounted = true;
+    let initialResolved = false;
 
-    // Check active session on initial load
-    supabase.auth.getSession().then(({ data: { session: initialSession }, error }) => {
+    restoreSessionWithSupabase(supabase).then(async ({ session: initialSession, error }) => {
       if (!isMounted) return;
       if (error) {
-        console.warn('Error retrieving session:', error.message);
+        console.warn('Session restoration warning:', error);
       }
+
       setSession(initialSession);
       setUser(initialSession?.user ?? null);
+
       if (initialSession?.user) {
-        fetchProfile(initialSession.user.id).finally(() => {
-          if (isMounted) setLoading(false);
-        });
-      } else {
+        await loadProfile(initialSession.user.id);
+      }
+      if (isMounted) {
+        initialResolved = true;
         setLoading(false);
       }
     });
 
-    // Listen to reactive auth state events
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
       if (!isMounted) return;
+
+      // Avoid duplicate profile fetch when INITIAL_SESSION fires alongside getSession()
+      if (event === 'INITIAL_SESSION' && !initialResolved) {
+        return;
+      }
+
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
 
       if (currentSession?.user) {
-        await fetchProfile(currentSession.user.id);
+        await loadProfile(currentSession.user.id, event === 'SIGNED_IN' || event === 'USER_UPDATED');
       } else {
+        profileFetchIdRef.current++;
+        inFlightUserIdRef.current = null;
         setProfile(null);
+        setProfileMissing(false);
+        setProfileError(null);
       }
-      setLoading(false);
+
+      if (isMounted) {
+        setLoading(false);
+      }
     });
 
     return () => {
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, [isConfigured, fetchProfile]);
+  }, [isConfigured, loadProfile]);
 
   const signUp = async (
     email: string,
     password: string,
     fullName?: string
   ): Promise<{ success: boolean; error?: string; confirmationPending?: boolean }> => {
-    if (!supabase || !isConfigured) {
+    if (!isConfigured || !supabase) {
       return { success: false, error: 'Authentication service is not configured (Demo Mode).' };
     }
 
-    try {
-      const cleanEmail = email.trim().toLowerCase();
-      const trimmedName = fullName?.trim() || cleanEmail.split('@')[0];
-
-      const { data, error } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: {
-            full_name: trimmedName,
-            name: trimmedName,
-          },
-        },
-      });
-
-      if (error) {
-        return { success: false, error: formatAuthErrorMessage(error.message) };
-      }
-
-      // Check whether email confirmation is required by Supabase project settings
-      const confirmationPending = !!data.user && !data.session;
-
-      if (data.session && data.user) {
-        setSession(data.session);
-        setUser(data.user);
-        await fetchProfile(data.user.id);
-      }
-
-      return {
-        success: true,
-        confirmationPending,
-      };
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'An unexpected error occurred during signup.' };
+    const res = await signUpWithSupabase(supabase, email, password, fullName);
+    if (!res.success) {
+      return { success: false, error: res.error };
     }
+
+    if (res.session && res.user) {
+      setSession(res.session);
+      setUser(res.user);
+      await loadProfile(res.user.id, true);
+    }
+
+    return {
+      success: true,
+      confirmationPending: res.confirmationPending,
+    };
   };
 
   const signIn = async (
     email: string,
     password: string
   ): Promise<{ success: boolean; error?: string }> => {
-    if (!supabase || !isConfigured) {
+    if (!isConfigured || !supabase) {
       return { success: false, error: 'Authentication service is not configured (Demo Mode).' };
     }
 
-    try {
-      const cleanEmail = email.trim().toLowerCase();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
-
-      if (error) {
-        return { success: false, error: formatAuthErrorMessage(error.message) };
-      }
-
-      if (data.session && data.user) {
-        setSession(data.session);
-        setUser(data.user);
-        await fetchProfile(data.user.id);
-      }
-
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'An unexpected error occurred during sign in.' };
+    const res = await signInWithSupabase(supabase, email, password);
+    if (!res.success) {
+      return { success: false, error: res.error };
     }
+
+    if (res.session && res.user) {
+      setSession(res.session);
+      setUser(res.user);
+      await loadProfile(res.user.id, true);
+    }
+
+    return { success: true };
   };
 
   const signOut = async (): Promise<void> => {
-    if (supabase) {
-      try {
-        await supabase.auth.signOut();
-      } catch (err) {
-        console.warn('Signout warning:', err);
-      }
-    }
+    await signOutWithSupabase(supabase);
+    profileFetchIdRef.current++;
+    inFlightUserIdRef.current = null;
     setSession(null);
     setUser(null);
     setProfile(null);
+    setProfileMissing(false);
+    setProfileError(null);
   };
 
   const updateCampus = async (
     campusId: string,
     primaryZone?: string
   ): Promise<{ success: boolean; error?: string }> => {
-    if (!supabase || !isConfigured) {
+    if (!isConfigured || !supabase) {
       return { success: false, error: 'Authentication is not configured.' };
     }
-
     if (!user) {
       return { success: false, error: 'You must be signed in to select a campus.' };
     }
 
-    try {
-      // Validate campus exists and is active
-      const { data: campusRecord, error: campusError } = await supabase
-        .from('campuses')
-        .select('id, is_active')
-        .eq('id', campusId)
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (campusError || !campusRecord) {
-        return { success: false, error: 'Selected campus is not currently active or recognized.' };
-      }
-
-      // Update strictly permitted fields (campus_id, primary_zone)
-      const { data, error } = await supabase
-        .from('profiles')
-        .update({
-          campus_id: campusId,
-          primary_zone: primaryZone || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', user.id)
-        .select('*')
-        .single();
-
-      if (error) {
-        return { success: false, error: error.message };
-      }
-
-      setProfile(data);
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'Failed to update campus.' };
+    const res = await updateUserCampus(supabase, user.id, campusId, primaryZone);
+    if (!res.success || !res.profile) {
+      return { success: false, error: res.error || 'Failed to update campus.' };
     }
+
+    setProfile(res.profile);
+    setProfileMissing(false);
+    setProfileError(null);
+    return { success: true };
   };
 
-  // Flag indicating student has logged in but hasn't picked their campus yet
-  const needsCampusOnboarding = isConfigured && !!user && !!profile && !profile.campus_id;
+  const needsCampusOnboarding = shouldTriggerCampusOnboarding(isConfigured, user, profile);
 
   return (
     <AuthContext.Provider
@@ -276,6 +224,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         session,
         profile,
+        profileMissing,
+        profileError,
         loading,
         isConfigured,
         needsCampusOnboarding,
@@ -290,26 +240,3 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     </AuthContext.Provider>
   );
 };
-
-/**
- * Normalizes Supabase auth errors into student-friendly UI messages
- */
-function formatAuthErrorMessage(msg: string): string {
-  const lower = msg.toLowerCase();
-  if (lower.includes('invalid login credentials')) {
-    return 'Incorrect email or password. Please double check and try again.';
-  }
-  if (lower.includes('email not confirmed')) {
-    return 'Please confirm your email address before signing in. Check your inbox for the confirmation link.';
-  }
-  if (lower.includes('user already registered')) {
-    return 'An account already exists with this email address. Please sign in instead.';
-  }
-  if (lower.includes('password should be at least')) {
-    return 'Password is too short. Please choose a password with at least 6 characters.';
-  }
-  if (lower.includes('valid email')) {
-    return 'Please provide a valid campus or personal email address.';
-  }
-  return msg;
-}

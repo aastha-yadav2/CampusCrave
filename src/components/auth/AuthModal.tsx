@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Mail, Lock, User, Eye, EyeOff, Sparkles, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { validateAuthInputs } from '../../lib/authService';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -25,33 +26,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [confirmationPending, setConfirmationPending] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setErrorMessage(null);
+      setConfirmationPending(false);
+    }
+  }, [isOpen, initialMode]);
+
   if (!isOpen) return null;
 
   const validateForm = (): boolean => {
-    setErrorMessage(null);
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setErrorMessage('Please enter your email address.');
-      return false;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
-      setErrorMessage('Please enter a valid email address (e.g. name@campus.edu).');
-      return false;
-    }
-    if (!password) {
-      setErrorMessage('Please enter a password.');
-      return false;
-    }
-    if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.');
-      return false;
-    }
-    if (mode === 'signup' && !fullName.trim()) {
-      setErrorMessage('Please enter your full name or nickname.');
-      return false;
-    }
-    return true;
+    const error = validateAuthInputs(email, password, mode, fullName);
+    setErrorMessage(error);
+    return error === null;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

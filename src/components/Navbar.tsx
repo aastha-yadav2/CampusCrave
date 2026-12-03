@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   joinedCount,
   ordersCount,
 }) => {
-  const { user, profile, signOut, isConfigured } = useAuth();
+  const { user, profile, loading, signOut, isConfigured } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
@@ -207,7 +207,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* User Profile / Auth Section */}
           <div className="relative pl-1 sm:pl-2 border-l border-stone-200">
-            {user ? (
+            {loading ? (
+              <div className="w-20 h-9 rounded-xl bg-stone-100 animate-pulse" aria-label="Loading session" />
+            ) : user ? (
               <div>
                 <button
                   type="button"
@@ -299,20 +301,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Sign In</span>
                 </button>
 
-                {/* Demo student profile fallback pill */}
-                <div
-                  className="hidden xl:flex items-center gap-2 pl-2 border-l border-stone-200 cursor-pointer"
-                  onClick={() => setShowProfileMenu(!showProfileMenu)}
-                  title="Demo Student Profile"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-100 to-amber-200 text-brand-900 border border-brand-200 flex items-center justify-center font-display font-bold text-xs shadow-xs">
-                    AS
+                {/* Demo Mode / Guest Indicator */}
+                {!isConfigured && (
+                  <div
+                    className="hidden xl:flex items-center gap-2 pl-2 border-l border-stone-200"
+                    title="Running in local Demo Mode without Supabase backend"
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-100 to-amber-200 text-brand-900 border border-brand-200 flex items-center justify-center font-display font-bold text-xs shadow-xs">
+                      AS
+                    </div>
+                    <div className="text-left">
+                      <div className="text-[11px] font-bold text-charcoal-700 leading-tight">Demo Guest</div>
+                      <div className="text-[9px] text-amber-600 font-bold uppercase tracking-wider">Demo Mode</div>
+                    </div>
                   </div>
-                  <div className="text-left">
-                    <div className="text-[11px] font-bold text-charcoal-700 leading-tight">Demo Guest</div>
-                    <div className="text-[9px] text-charcoal-400 font-medium">Local Prototype</div>
-                  </div>
-                </div>
+                )}
               </div>
             )}
           </div>
