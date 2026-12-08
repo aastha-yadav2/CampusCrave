@@ -19,7 +19,7 @@ import { ProgressBar } from './ProgressBar';
 import { DealTierProgress } from './DealTierProgress';
 import { DealStatusBadge } from './DealStatusBadge';
 import { formatCountdown, calculateRemainingSeconds } from '../engine/countdown';
-import { calculateTierProgress } from '../engine/dealTiers';
+import { calculateTierProgress, getMinimumUnlockThreshold } from '../engine/dealTiers';
 
 interface LiveCravingViewProps {
   craving: Craving;
@@ -54,6 +54,7 @@ export const LiveCravingView: React.FC<LiveCravingViewProps> = ({
     : formatCountdown(remainingSeconds);
 
   const tierProgress = calculateTierProgress(craving);
+  const minUnlockThreshold = getMinimumUnlockThreshold(craving);
   const remainingToTarget = Math.max(0, craving.target - craving.count);
 
   return (
@@ -251,11 +252,14 @@ export const LiveCravingView: React.FC<LiveCravingViewProps> = ({
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-brand-500" />
                 <span className="font-display font-bold text-sm text-charcoal-900">
-                  Students in this Craving Pool ({craving.count})
+                  Participants in Pool ({craving.count})
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200">
+                  Seeded Demo Data · Anonymized
                 </span>
               </div>
-              <span className="text-[11px] text-stone-500 font-medium">
-                Individual ordering & payment
+              <span className="text-[11px] text-stone-500 font-medium hidden sm:inline">
+                Individual ordering &amp; payment
               </span>
             </div>
 
@@ -288,12 +292,26 @@ export const LiveCravingView: React.FC<LiveCravingViewProps> = ({
             </div>
           </div>
 
-          {/* Value proposition note */}
-          <div className="p-4 rounded-2xl bg-cream-50 border border-brand-200/50 flex items-start gap-3 text-xs text-charcoal-600">
-            <Info className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed">
-              <b>How collective ordering works:</b> Joining this pool reserves your spot for the restaurant discount. When the target is reached, you choose your own food items and checkout individually at the discounted rate. No shared bill headaches!
-            </p>
+          {/* Trust, Eligibility & Pre-Join Terms */}
+          <div className="p-4 rounded-2xl bg-cream-50 border border-brand-200/60 space-y-2 text-xs text-charcoal-700">
+            <div className="flex items-center gap-2 font-bold text-charcoal-900">
+              <Info className="w-4 h-4 text-brand-500 flex-shrink-0" />
+              <span>Pool Terms, Eligibility &amp; Transparency</span>
+            </div>
+            <ul className="text-[11px] leading-relaxed space-y-1 pl-6 list-disc text-charcoal-600">
+              <li>
+                <b>Campus-only eligibility:</b> Open to verified <b>{craving.campus}</b> students within compatible Crave Windows.
+              </li>
+              <li>
+                <b>How it works:</b> Joining reserves your spot for the collective unlock. When unlocked, you choose and pay for your own meal individually — no shared cart.
+              </li>
+              <li>
+                <b>Unlock &amp; fallback:</b> Minimum <b>{minUnlockThreshold}</b> students needed to unlock. If the timer expires below threshold, you are <b>not charged</b> and can leave or order at regular menu price.
+              </li>
+              <li>
+                <b>Illustrative prototype:</b> Offers and participant counts shown here are simulated demo data, not a live Swiggy integration or restaurant contract.
+              </li>
+            </ul>
           </div>
 
           {/* Action CTAs for Active/Unlocked */}

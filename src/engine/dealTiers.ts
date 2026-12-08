@@ -1,5 +1,36 @@
 import type { Craving, DealTier, TierProgressSummary } from '../types/index.ts';
 
+export const MAX_ILLUSTRATIVE_PERCENT = 30;
+export const MAX_ILLUSTRATIVE_FIXED = 100;
+export const ILLUSTRATIVE_DELIVERY_FEE = 40;
+
+/**
+ * Clamps newly configured illustrative tier rewards to realistic bounds.
+ */
+export function clampIllustrativeReward(
+  rewardType: 'discount' | 'free_item' | 'cashback',
+  discountType: 'percent' | 'fixed' | undefined,
+  rewardValue: number
+): number {
+  if (rewardType === 'free_item') return 0;
+  const safeVal = Math.max(0, rewardValue);
+  if (discountType === 'fixed') {
+    return Math.min(MAX_ILLUSTRATIVE_FIXED, safeVal);
+  }
+  return Math.min(MAX_ILLUSTRATIVE_PERCENT, safeVal);
+}
+
+/**
+ * Single source of truth: checks whether the currently achieved tier
+ * includes an illustrative Free Delivery unlock.
+ */
+export function hasFreeDeliveryReward(craving: Craving): boolean {
+  if (craving.status === 'EXPIRED' || craving.status === 'CANCELLED') return false;
+  const { currentTier } = calculateTierProgress(craving);
+  if (!currentTier) return false;
+  return `${currentTier.title} ${currentTier.description}`.toLowerCase().includes('free delivery');
+}
+
 /**
  * Defines and documents the exact minimum participation threshold required to unlock a pool.
  * A pool unlocks upon window expiry if and only if count >= minimum unlock threshold.
@@ -160,6 +191,7 @@ export function calculateOrderDiscount(craving: Craving, itemTotal: number): num
 
 /**
  * Generates default 3-tier milestones for any pool target size.
+ * Primary Tier 1 unlock is Free Delivery (illustrative), aligned with student survey demand.
  */
 export function generateDefaultTiers(target: number, restaurantName: string): DealTier[] {
   const safeTarget = Math.max(2, target);
@@ -173,11 +205,11 @@ export function generateDefaultTiers(target: number, restaurantName: string): De
       id: `${slug}-t1`,
       tierNumber: 1,
       participantsRequired: tier1Req,
-      rewardType: 'discount',
-      discountType: 'percent',
-      rewardValue: 15,
-      title: 'Tier 1: 15% OFF Group Deal',
-      description: `Unlocks 15% discount for everyone at ${restaurantName}`,
+      rewardType: 'free_item',
+      discountType: 'fixed',
+      rewardValue: 0,
+      title: 'Tier 1: Free Delivery (Illustrative)',
+      description: `Unlocked at ${tier1Req} students: illustrative ₹${ILLUSTRATIVE_DELIVERY_FEE} delivery fee waiver at ${restaurantName}`,
     },
     {
       id: `${slug}-t2`,
@@ -185,19 +217,19 @@ export function generateDefaultTiers(target: number, restaurantName: string): De
       participantsRequired: tier2Req,
       rewardType: 'discount',
       discountType: 'percent',
-      rewardValue: 20,
-      title: 'Tier 2: 20% OFF + House Dips',
-      description: `Unlocks 20% discount and complimentary house dips`,
+      rewardValue: clampIllustrativeReward('discount', 'percent', 10),
+      title: 'Tier 2: Free Delivery + 10% OFF (Illustrative)',
+      description: `Unlocked at ${tier2Req} students: illustrative free delivery + 10% off individual order`,
     },
     {
       id: `${slug}-t3`,
       tierNumber: 3,
       participantsRequired: tier3Req,
-      rewardType: 'free_item',
+      rewardType: 'discount',
       discountType: 'percent',
-      rewardValue: 0, // Free item has 0 monetary discount
-      title: 'Tier 3: Free Sides Platter Unlocked',
-      description: `Full unlock: complimentary sides platter for every participant`,
+      rewardValue: clampIllustrativeReward('discount', 'percent', 15),
+      title: 'Tier 3: Free Delivery + 15% OFF (Illustrative)',
+      description: `Full unlock at ${tier3Req} students: illustrative free delivery + 15% off individual order`,
     },
   ];
 }

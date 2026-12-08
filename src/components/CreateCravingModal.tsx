@@ -21,10 +21,10 @@ const POPULAR_RESTAURANTS = [
 ];
 
 const TIME_WINDOWS = [
-  'Tonight · 8:15 PM - 8:45 PM',
+  '10-min Crave Window · Next Dispatch',
+  '10-min Crave Window · Evening Batch',
   'Tonight · 8:45 PM - 9:15 PM',
   'Tonight · 9:15 PM - 9:45 PM',
-  'Tonight · 10:00 PM - 10:30 PM',
 ];
 
 const CATEGORIES: FoodCategory[] = [

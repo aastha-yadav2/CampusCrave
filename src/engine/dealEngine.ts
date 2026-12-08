@@ -14,7 +14,7 @@ export interface DealEngineResult {
 }
 
 export const DEMO_USER_ID = 'user-aastha';
-export const DEMO_USER_NAME = 'Aastha Sharma (You)';
+export const DEMO_USER_NAME = 'You (Demo Student)';
 
 /**
  * Checks and updates a craving's lifecycle state based on wall-clock time.

@@ -112,15 +112,15 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-charcoal-950/70 via-transparent to-transparent" />
 
             {/* Floating Live Deal Pill Top Right */}
-            <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-stone-100 max-w-[190px] animate-fade-in">
+            <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-stone-100 max-w-[205px] animate-fade-in">
               <div className="flex items-center gap-1.5 text-[10px] font-bold text-brand-600 uppercase tracking-wide">
                 <Zap className="w-3.5 h-3.5 fill-brand-500" />
-                <span>Group Unlocked</span>
+                <span>Illustrative Offer</span>
               </div>
               <div className="font-display font-extrabold text-sm text-charcoal-900 leading-tight mt-0.5">
-                25% OFF + Free Fries
+                Free Delivery + 10% OFF
               </div>
-              <div className="text-[10px] text-charcoal-500 mt-0.5">Burger Barn · 8/10 students</div>
+              <div className="text-[10px] text-charcoal-500 mt-0.5">Burger Barn · 8/10 demo pool</div>
             </div>
 
             {/* Bottom Tag */}
@@ -131,12 +131,12 @@ export const Hero: React.FC<HeroProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-bold leading-tight">Hostel Block A & B Hub</div>
-                  <div className="text-[10px] text-stone-300">Ordering window: Tonight 8:30 PM</div>
+                  <div className="text-[10px] text-stone-300">10-min Crave Window · Next Dispatch</div>
                 </div>
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  92% Match
+                  Demo Pool
                 </span>
               </div>
             </div>

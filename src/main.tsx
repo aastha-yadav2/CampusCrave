@@ -385,7 +385,7 @@ export function App() {
           participants: currentCraving.participants.slice(0, 1),
           status: 'ACTIVE',
           createdAt: Date.now(),
-          expiresAt: Date.now() + 20 * 60 * 1000,
+          expiresAt: Date.now() + 10 * 60 * 1000,
         };
     setCravings((prev) => prev.map((c) => (c.id === currentCraving.id ? resetOne : c)));
     setExpiredModalOpen(false);
@@ -430,7 +430,7 @@ export function App() {
     };
 
     const newCreatedAt = Date.now();
-    const newExpiresAt = newCreatedAt + 20 * 60 * 1000; // 20 mins countdown
+    const newExpiresAt = newCreatedAt + 10 * 60 * 1000; // 10-min Crave Window
     const tiers = generateDefaultTiers(input.target, input.restaurant);
 
     const newCraving: Craving = {
@@ -444,12 +444,12 @@ export function App() {
       timeWindow: input.timeWindow,
       count: 1,
       target: input.target,
-      deal: 'Tier 3: 25% OFF Campus Group Unlock + Free Add-on',
-      dealDiscount: 40,
+      deal: tiers[0]?.title || 'Tier 1: Free Delivery (Illustrative)',
+      dealDiscount: 0,
       priceRange: `₹${input.budget - 30} - ₹${input.budget + 60}`,
       budgetPerPerson: input.budget,
       image: categoryImageMap[input.category] || FOOD_IMAGES.burger,
-      deadlineMinutes: 20,
+      deadlineMinutes: 10,
       status: 'ACTIVE',
       tiers,
       currentTierId: null,
@@ -460,7 +460,7 @@ export function App() {
       participants: [
         {
           id: DEMO_USER_ID,
-          name: 'Aastha Sharma (You)',
+          name: 'You (Demo Student)',
           initial: 'AS',
           avatarBg: 'bg-brand-500 text-white font-bold',
           role: 'Host',

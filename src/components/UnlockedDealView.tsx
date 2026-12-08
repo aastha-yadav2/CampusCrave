@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Zap, Sparkles, Utensils, ShieldCheck } from 'lucide-react';
 import { Craving, MenuItem, OrderItem } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { calculateOrderDiscount, calculateTierProgress, getAchievedReward } from '../engine/dealTiers';
+import { calculateOrderDiscount, calculateTierProgress, getAchievedReward, hasFreeDeliveryReward, ILLUSTRATIVE_DELIVERY_FEE } from '../engine/dealTiers';
 
 interface UnlockedDealViewProps {
   craving: Craving;
@@ -42,7 +42,9 @@ export const UnlockedDealView: React.FC<UnlockedDealViewProps> = ({
 
   const itemTotal = selectedItems.reduce((acc, it) => acc + it.price * it.quantity, 0);
   const discount = itemTotal > 0 ? calculateOrderDiscount(craving, itemTotal) : 0;
-  const finalTotal = Math.max(0, itemTotal - discount);
+  const freeDeliveryUnlocked = hasFreeDeliveryReward(craving);
+  const deliveryFee = freeDeliveryUnlocked ? 0 : ILLUSTRATIVE_DELIVERY_FEE;
+  const finalTotal = Math.max(0, itemTotal - discount + deliveryFee);
   const tierProgress = calculateTierProgress(craving);
   const achievedReward = getAchievedReward(craving, itemTotal);
 
@@ -204,8 +206,12 @@ export const UnlockedDealView: React.FC<UnlockedDealViewProps> = ({
               </div>
             )}
             <div className="flex items-center justify-between text-xs text-charcoal-500">
-              <span>Delivery & Platform fee</span>
-              <span className="text-emerald-600 font-semibold">FREE (Demo)</span>
+              <span>Delivery Fee (Illustrative)</span>
+              {freeDeliveryUnlocked ? (
+                <span className="text-emerald-600 font-semibold">₹0 (Free Delivery Unlocked)</span>
+              ) : (
+                <span className="text-charcoal-700 font-semibold">{formatCurrency(deliveryFee)} (Simulated standard)</span>
+              )}
             </div>
             <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-sm sm:text-base font-bold text-charcoal-900">
               <span>Estimated Total</span>

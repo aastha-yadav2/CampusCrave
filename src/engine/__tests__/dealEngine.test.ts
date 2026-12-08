@@ -14,7 +14,12 @@ import {
   getAchievedReward,
   getMinimumUnlockThreshold,
   generateDefaultTiers,
+  hasFreeDeliveryReward,
+  clampIllustrativeReward,
+  MAX_ILLUSTRATIVE_PERCENT,
+  MAX_ILLUSTRATIVE_FIXED,
 } from '../dealTiers.ts';
+import { INITIAL_CRAVINGS } from '../../data/mockCravings.ts';
 import {
   joinCravingPool,
   leaveCravingPool,
@@ -740,6 +745,46 @@ describe('Campus Crave — Engine Audit & Phase 3.2 Hardening Suite', () => {
       assert.equal(tiersA[0].id.includes('burgerbarn'), true);
       assert.equal(tiersB[0].id.includes('momojunction'), true);
       assert.notEqual(tiersA[0].id, tiersB[0].id);
+    });
+  });
+
+  // ==========================================
+  // SECTION 7: RESEARCH-ALIGNED REFINEMENTS
+  // ==========================================
+  describe('7. Research-Aligned Crave Windows, Free Delivery & Privacy', () => {
+    test('Primary demo craving uses 10-minute Crave Window, Free Delivery Tier 1, and anonymized participants', () => {
+      const primary = INITIAL_CRAVINGS[0];
+      assert.equal(primary.deadlineMinutes, 10);
+      assert.ok(primary.timeWindow.includes('10-min Crave Window'));
+      assert.ok(primary.tiers[0].title.includes('Free Delivery'));
+      assert.equal(primary.participants.every((p) => p.name.startsWith('Campus Member')), true);
+    });
+
+    test('generateDefaultTiers prioritizes Free Delivery as Tier 1 and respects realistic discount caps', () => {
+      const tiers = generateDefaultTiers(10, 'The Food Court');
+      assert.ok(tiers[0].title.includes('Free Delivery'));
+      assert.equal(tiers[0].rewardType, 'free_item');
+      assert.ok(tiers[1].rewardValue <= MAX_ILLUSTRATIVE_PERCENT);
+      assert.ok(tiers[2].rewardValue <= MAX_ILLUSTRATIVE_PERCENT);
+    });
+
+    test('hasFreeDeliveryReward reflects achieved tier and denies expired/unmet pools', () => {
+      const tiers = generateDefaultTiers(10, 'Burger Barn');
+      const activeMet = createMockCraving({ count: 5, target: 10, status: 'ACTIVE', tiers });
+      assert.equal(hasFreeDeliveryReward(activeMet), true);
+
+      const activeUnmet = createMockCraving({ count: 2, target: 10, status: 'ACTIVE', tiers });
+      assert.equal(hasFreeDeliveryReward(activeUnmet), false);
+
+      const expiredPool = createMockCraving({ count: 5, target: 10, status: 'EXPIRED', tiers });
+      assert.equal(hasFreeDeliveryReward(expiredPool), false);
+    });
+
+    test('clampIllustrativeReward prevents unlimited or unrealistic discounts', () => {
+      assert.equal(clampIllustrativeReward('discount', 'percent', 95), MAX_ILLUSTRATIVE_PERCENT);
+      assert.equal(clampIllustrativeReward('discount', 'fixed', 500), MAX_ILLUSTRATIVE_FIXED);
+      assert.equal(clampIllustrativeReward('free_item', 'percent', 25), 0);
+      assert.equal(clampIllustrativeReward('discount', 'percent', -10), 0);
     });
   });
 });

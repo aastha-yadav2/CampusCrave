@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Craving, OrderItem, PlacedOrder } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { getAchievedReward } from '../engine/dealTiers';
+import { getAchievedReward, hasFreeDeliveryReward, ILLUSTRATIVE_DELIVERY_FEE } from '../engine/dealTiers';
 
 interface CheckoutViewProps {
   craving: Craving;
@@ -34,7 +34,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const appliedDiscount = isRegularPriceFallback ? 0 : discount;
-  const finalTotal = Math.max(0, itemTotal - appliedDiscount);
+  const freeDeliveryUnlocked = !isRegularPriceFallback && hasFreeDeliveryReward(craving);
+  const deliveryFee = freeDeliveryUnlocked ? 0 : ILLUSTRATIVE_DELIVERY_FEE;
+  const finalTotal = Math.max(0, itemTotal - appliedDiscount + deliveryFee);
   const achievedReward = getAchievedReward(craving, itemTotal);
 
   const handlePlaceOrder = () => {
@@ -195,8 +197,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
           )}
           <div className="flex items-center justify-between text-xs text-charcoal-500">
-            <span>Delivery & Campus platform fee</span>
-            <span className="text-emerald-600 font-semibold">₹0 (Demo)</span>
+            <span>Delivery Fee (Illustrative)</span>
+            {freeDeliveryUnlocked ? (
+              <span className="text-emerald-600 font-semibold">₹0 (Free Delivery Unlocked)</span>
+            ) : (
+              <span className="text-charcoal-700 font-semibold">{formatCurrency(deliveryFee)} (Simulated standard)</span>
+            )}
           </div>
           <div className="pt-2.5 border-t border-stone-200/80 flex items-center justify-between text-base font-bold text-charcoal-900">
             <span>To Pay (Demo)</span>
