@@ -37,9 +37,9 @@ export const CravingCard: React.FC<CravingCardProps> = ({
   return (
     <article
       onClick={() => onCardClick(craving.id)}
-      className={`group bg-white rounded-3xl border shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col overflow-hidden cursor-pointer ${
+      className={`group bg-white rounded-[24px] border shadow-card hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden cursor-pointer ${
         isAlmost
-          ? 'border-brand-400 ring-2 ring-brand-400/20 shadow-md'
+          ? 'border-brand-300 ring-1 ring-brand-400/25 shadow-md'
           : isUnlocked
           ? 'border-emerald-300'
           : isExpired
@@ -174,7 +174,7 @@ export const CravingCard: React.FC<CravingCardProps> = ({
                 onJoin(craving.id);
               }
             }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${
               craving.joined
                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100'
                 : isUnlocked
