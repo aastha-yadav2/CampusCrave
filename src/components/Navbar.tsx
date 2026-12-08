@@ -56,29 +56,29 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-cream-50/90 backdrop-blur-xl border-b border-stone-200/70">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[68px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
 
         {/* Left: Brand & Compact Campus Pill */}
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 md:flex-initial">
           <button
             type="button"
             onClick={() => onNavigate('feed')}
-            className="flex items-center gap-2.5 text-left group focus:outline-none"
+            className="flex items-center gap-2 sm:gap-2.5 text-left group focus:outline-none flex-shrink-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-white font-display font-extrabold text-lg flex items-center justify-center shadow-sm shadow-brand-500/25 group-hover:scale-105 transition-transform">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-white font-display font-extrabold text-base sm:text-lg flex items-center justify-center shadow-sm shadow-brand-500/25 group-hover:scale-105 transition-transform">
               C
             </div>
-            <span className="font-display font-extrabold text-lg tracking-tight text-charcoal-900">
+            <span className="font-display font-extrabold text-base sm:text-lg tracking-tight text-charcoal-900">
               campus<span className="text-brand-500">crave</span>
             </span>
           </button>
 
-          <div className="hidden sm:block h-5 w-px bg-stone-200/90" />
+          <div className="hidden sm:block h-5 w-px bg-stone-200/90 flex-shrink-0" />
 
           <button
             type="button"
             onClick={onOpenCampusModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-stone-200/80 hover:border-brand-300 text-xs font-semibold text-charcoal-800 transition-all shadow-2xs max-w-[165px] sm:max-w-[200px]"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-stone-200/80 hover:border-brand-300 text-[11px] sm:text-xs font-semibold text-charcoal-800 transition-all shadow-2xs min-w-0 max-w-[115px] sm:max-w-[200px]"
             title={`${selectedCampus.name} · ${selectedZone}`}
           >
             <MapPin className="w-3.5 h-3.5 text-brand-500 flex-shrink-0" />
@@ -143,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right: Sleek Action Cluster */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
           <button
             type="button"
             onClick={onOpenCreateCraving}
@@ -278,11 +278,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onOpenAuthModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-brand-50 border border-stone-200/90 hover:border-brand-300 text-charcoal-800 hover:text-brand-700 text-xs font-bold transition-all shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white hover:bg-brand-50 border border-stone-200/90 hover:border-brand-300 text-charcoal-800 hover:text-brand-700 text-xs font-bold transition-all shadow-2xs whitespace-nowrap"
                 title={isConfigured ? 'Sign in to your student account' : 'Demo Mode — Click to preview Sign In'}
               >
-                <LogIn className="w-3.5 h-3.5 text-brand-500" />
-                <span>{isConfigured ? 'Sign In' : 'Demo · Sign In'}</span>
+                <LogIn className="w-3.5 h-3.5 text-brand-500 flex-shrink-0" />
+                <span>
+                  {isConfigured ? (
+                    'Sign In'
+                  ) : (
+                    <>
+                      <span className="hidden sm:inline">Demo · </span>Sign In
+                    </>
+                  )}
+                </span>
               </button>
             )}
           </div>

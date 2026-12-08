@@ -35,7 +35,7 @@ export const DemoControlPanel: React.FC<DemoControlPanelProps> = ({
   isDemoMode,
   onToggleDemoMode,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   if (!isDemoMode) {
     return (
